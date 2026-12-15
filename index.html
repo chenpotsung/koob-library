@@ -83,6 +83,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div class="listhead"><div><h3 id="listTitle">全部影片</h3><div class="cnt" id="listCnt"></div></div>
 <label>排序 <select id="sort"><option value="done">已整理優先</option><option value="new">最新上架</option><option value="hot">觀看最多</option><option value="short">長度最短</option></select></label></div>
 <div class="filters" id="filters"></div>
+<div class="filters" id="activeBar"></div>
 <div id="list"></div>
 <footer style="color:var(--mut);font-size:13px;line-height:1.7;margin-top:26px;border-top:1px solid var(--line);padding-top:14px">
 非官方個人整理：摘要為整理者以自己的話撰寫，影片內容版權屬啟點文化所有，每支均附原影片連結，建議搭配原片收聽。如權利人認為有不妥，請聯繫站主下架。</footer>
@@ -102,18 +103,19 @@ function stats(){const t=DATA.videos.length,a=count(v=>v.status==="analyzed");
  $("sFav").textContent=count(v=>state[v.video_id]?.fav)+" 支";
  $("sBar").style.width=(a/t*100)+"%";
  $("sProg").textContent=`整理進度 ${Math.round(a/t*100)}%，待整理 ${t-a} 支，每天補 30 支`;}
+function resetOthers(){mood="";filter="全部";short=false;favOnly=false;$("q").value=""}
 function nav(el,label,n,on,fn,dot){const d=document.createElement("div");d.className="nav"+(on?" on":"");
  d.innerHTML=`<span>${dot?`<span class="dot" style="background:${dot}"></span>`:""}${label}</span><span class="n">${n}</span>`;
  d.onclick=fn;el.append(d);}
 function buildNav(){const c=$("cats");c.innerHTML="";
- nav(c,"▦ 全部影片",DATA.videos.length,!cat&&!prog,()=>{cat=prog="";render()});
+ nav(c,"▦ 全部影片",DATA.videos.length,!cat&&!prog,()=>{cat=prog="";resetOthers();render()});
  CATS.forEach(([name,color])=>nav(c,name,count(v=>(v.categories||[]).includes(name)),cat===name,
-   ()=>{cat=cat===name?"":name;prog="";render()},color));
+   ()=>{cat=cat===name?"":name;prog="";resetOthers();render()},color));
  const p=$("progs");p.innerHTML="";
  [...new Set(DATA.videos.map(v=>v.program).filter(Boolean))]
   .sort((a,b)=>count(v=>v.program===b)-count(v=>v.program===a))
   .forEach(name=>nav(p,name,count(v=>v.program===name),prog===name,
-   ()=>{prog=prog===name?"":name;cat="";render()}));}
+   ()=>{prog=prog===name?"":name;cat="";resetOthers();render()}));}
 function buildMoods(){const m=$("moods");m.innerHTML="";
  const all=[...new Set(DATA.videos.flatMap(v=>v.moods||[]))]
   .map(x=>[x,count(v=>(v.moods||[]).includes(x))]).sort((a,b)=>b[1]-a[1]);
@@ -146,7 +148,23 @@ function render(){stats();buildNav();buildMoods();buildFilters();
  const rows=filtered();
  $("listTitle").textContent=mood?`心情：${mood}`:cat||prog||(favOnly?"我的收藏":"全部影片");
  $("listCnt").textContent=`${rows.length} 支（含待整理 ${rows.filter(v=>v.status!=="analyzed").length} 支）`;
+ const ab=$("activeBar");ab.innerHTML="";
+ const conds=[];
+ if(cat)conds.push(["主題："+cat,()=>cat=""]);
+ if(prog)conds.push(["節目："+prog,()=>prog=""]);
+ if(mood)conds.push(["心情："+mood,()=>mood=""]);
+ if(filter!=="全部")conds.push([filter,()=>filter="全部"]);
+ if(short)conds.push(["只有 15 分鐘",()=>short=false]);
+ if(favOnly)conds.push(["我的收藏",()=>favOnly=false]);
+ if($("q").value.trim())conds.push(["搜尋："+$("q").value.trim(),()=>$("q").value=""]);
+ if(conds.length){const lab=document.createElement("span");lab.className="cnt";lab.textContent="目前篩選：";ab.append(lab);
+  conds.forEach(([t,fn])=>{const b=document.createElement("button");b.className="f on";b.textContent=t+" ✕";
+   b.onclick=()=>{fn();render()};ab.append(b);});
+  const clr=document.createElement("button");clr.className="f";clr.textContent="清除全部";
+  clr.onclick=()=>{cat=prog="";resetOthers();render()};ab.append(clr);}
  const L=$("list");L.innerHTML="";
+ if(!rows.length){L.innerHTML='<div class="card" style="display:block;text-align:center;padding:34px"><h4>沒有符合目前篩選的影片</h4><p class="one">可能是篩選條件疊太多了，清除後再試。</p><button class="btn" id="emptyClear">清除全部篩選</button></div>';
+  L.querySelector("#emptyClear").onclick=()=>{cat=prog="";resetOthers();render()};}
  rows.forEach(v=>{const st=state[v.video_id]||{};const d=document.createElement("article");
   d.className="card"+(v.status==="analyzed"?"":" pend");
   d.innerHTML=`<div class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/${v.video_id}/hqdefault.jpg" alt="">
