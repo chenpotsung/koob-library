@@ -112,14 +112,16 @@ function buildNav(){const ch=$("chans");ch.innerHTML="";
  nav(ch,"全部頻道",DATA.videos.length,!chan,()=>{chan="";cat=prog="";resetOthers();render()});
  [...new Set(DATA.videos.map(v=>v.channel).filter(Boolean))].forEach(name=>
   nav(ch,name,count(v=>v.channel===name),chan===name,()=>{chan=chan===name?"":name;cat=prog="";resetOthers();render()}));
+ const scope=DATA.videos.filter(v=>!chan||v.channel===chan);
+ const scount=fn=>scope.filter(fn).length;
  const c=$("cats");c.innerHTML="";
- nav(c,"▦ 全部影片",DATA.videos.length,!cat&&!prog,()=>{cat=prog="";resetOthers();render()});
- CATS.forEach(([name,color])=>nav(c,name,count(v=>(v.categories||[]).includes(name)),cat===name,
+ nav(c,"▦ 全部影片",scope.length,!cat&&!prog,()=>{cat=prog="";resetOthers();render()});
+ CATS.forEach(([name,color])=>nav(c,name,scount(v=>(v.categories||[]).includes(name)),cat===name,
    ()=>{cat=cat===name?"":name;prog="";resetOthers();render()},color));
  const p=$("progs");p.innerHTML="";
- [...new Set(DATA.videos.map(v=>v.program).filter(Boolean))]
-  .sort((a,b)=>count(v=>v.program===b)-count(v=>v.program===a))
-  .forEach(name=>nav(p,name,count(v=>v.program===name),prog===name,
+ [...new Set(scope.map(v=>v.program).filter(Boolean))]
+  .sort((a,b)=>scount(v=>v.program===b)-scount(v=>v.program===a))
+  .forEach(name=>nav(p,name,scount(v=>v.program===name),prog===name,
    ()=>{prog=prog===name?"":name;cat="";resetOthers();render()}));}
 function buildMoods(){const m=$("moods");m.innerHTML="";
  const all=[...new Set(DATA.videos.flatMap(v=>v.moods||[]))]
