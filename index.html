@@ -82,7 +82,7 @@ main{padding:20px 14px 34px}main h2{font-size:25px}
 }
 </style></head><body>
 <aside>
-<h1>一天聽一點</h1><div class="sub">啟點文化・依主題與心情選片</div>
+<h1>一天聽一點</h1><div class="sub">三個頻道・依主題選片</div>
 <div class="stat"><div>已整理<b id="sDone"></b></div><div>已聽<b id="sListened"></b></div><div>收藏<b id="sFav"></b></div></div>
 <div class="bar"><i id="sBar"></i></div><div class="prog" id="sProg"></div>
 <button class="rand" id="rand">⇄ 隨機挑一支</button>
@@ -93,9 +93,8 @@ main{padding:20px 14px 34px}main h2{font-size:25px}
 <h5>原節目單元</h5><div id="progs"></div>
 </aside>
 <main>
-<h2>現在的心情，想聽哪一種？</h2>
-<div class="lead">點一個現在的狀態，先看摘要與他的思考步驟，再決定要不要按下播放。</div>
-<div class="moods" id="moods"></div>
+<h2>今天想聽哪一種？</h2>
+<div class="lead">從左邊選頻道與主題，先看摘要與思考步驟，再決定要不要按下播放。</div>
 <div class="bigbtns"><button class="big" id="bShort">◷ 只有 15 分鐘</button>
 <button class="big" id="bFav">🔖 我的收藏</button></div>
 <div class="listhead"><div><h3 id="listTitle">全部影片</h3><div class="cnt" id="listCnt"></div></div>
@@ -141,19 +140,13 @@ function buildNav(){const ch=$("chans");ch.innerHTML="";
   .sort((a,b)=>scount(v=>v.program===b)-scount(v=>v.program===a))
   .forEach(name=>nav(p,name,scount(v=>v.program===name),prog===name,
    ()=>{prog=prog===name?"":name;cat="";resetOthers();render()}));}
-function buildMoods(){const m=$("moods");m.innerHTML="";
- const scope=DATA.videos.filter(v=>!chan||v.channel===chan);
- MOODS.forEach(name=>{const n=scope.filter(v=>(v.moods||[]).includes(name)).length;if(!n)return;
-  const b=document.createElement("button");
-  b.className="chip"+(mood===name?" on":"");b.innerHTML=`${name}<span class="n">${n}</span>`;
-  b.onclick=()=>{mood=mood===name?"":name;render()};m.append(b);});}
 function buildFilters(){const f=$("filters");f.innerHTML="";
  ["全部","未聽","已聽","收藏","◷ 15 分鐘內","只看已整理"].forEach(name=>{
   const b=document.createElement("button");b.className="f"+(filter===name?" on":"");b.textContent=name;
   b.onclick=()=>{filter=name;render()};f.append(b);});}
 function filtered(){const q=$("q").value.trim();
  let r=DATA.videos.filter(v=>(!chan||v.channel===chan)&&(!cat||(v.categories||[]).includes(cat))&&(!prog||v.program===prog)
-  &&(!mood||(v.moods||[]).includes(mood))&&(!short||v.duration_sec<=900)
+  &&(!short||v.duration_sec<=900)
   &&(!favOnly||state[v.video_id]?.fav)
   &&(filter==="全部"||(filter==="未聽"&&!state[v.video_id]?.listened)
    ||(filter==="已聽"&&state[v.video_id]?.listened)||(filter==="收藏"&&state[v.video_id]?.fav)
@@ -165,17 +158,16 @@ function filtered(){const q=$("q").value.trim();
   :s==="short"?a.duration_sec-b.duration_sec
   :((b.status==="analyzed")-(a.status==="analyzed"))||(b.upload_date||"").localeCompare(a.upload_date||""));
  return r;}
-function render(){stats();buildNav();buildMoods();buildFilters();
+function render(){stats();buildNav();buildFilters();
  $("bShort").classList.toggle("on",short);$("bFav").classList.toggle("on",favOnly);
  const rows=filtered();
- $("listTitle").textContent=mood?`心情：${mood}`:cat||prog||chan||(favOnly?"我的收藏":"全部影片");
+ $("listTitle").textContent=cat||prog||chan||(favOnly?"我的收藏":"全部影片");
  $("listCnt").textContent=`${rows.length} 支（含待整理 ${rows.filter(v=>v.status!=="analyzed").length} 支）`;
  const ab=$("activeBar");ab.innerHTML="";
  const conds=[];
  if(chan)conds.push(["頻道："+chan,()=>chan=""]);
  if(cat)conds.push(["主題："+cat,()=>cat=""]);
  if(prog)conds.push(["節目："+prog,()=>prog=""]);
- if(mood)conds.push(["心情："+mood,()=>mood=""]);
  if(filter!=="全部")conds.push([filter,()=>filter="全部"]);
  if(short)conds.push(["只有 15 分鐘",()=>short=false]);
  if(favOnly)conds.push(["我的收藏",()=>favOnly=false]);
